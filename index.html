@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>산책예보</title>
+<meta name="description" content="내가 나갈 시간에 우리 강아지 산책이 괜찮을지, 뭘 챙길지 알려주는 예보">
+<meta property="og:title" content="산책예보">
+<meta property="og:description" content="내가 나갈 시간, 우리 강아지 산책 괜찮을까?">
+<meta name="apple-mobile-web-app-title" content="산책예보">
+<meta name="theme-color" content="#1B4F8F">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='6' r='4' fill='none' stroke='%23FFD24A' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='19' r='12' fill='%23FFD24A'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;--bg:#1B4F8F;--soft:#D5E1F0;--line:#ffffff2e;--tag:#FFD24A;--deep:#10243F}
+@media (prefers-color-scheme:dark){:root{--bg:#0E2747}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all}
+main{max-width:460px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom))}
+[hidden]{display:none!important}
+h1{font-size:20px;margin:0}h2{font-size:17px;margin:32px 0 10px}p{margin:0}
+.soft{color:var(--soft)}small,.small{font-size:14px}
+button,input,select{font:inherit;color:inherit}
+button{border:0;cursor:pointer;min-height:44px;border-radius:22px;background:var(--line);padding:0 18px}
+button:disabled{opacity:.35}
+:focus-visible{outline:3px solid var(--tag);outline-offset:2px}
+.main{width:100%;min-height:52px;border-radius:26px;background:#fff;color:var(--deep);font-weight:700}
+.main.on{background:var(--line);color:#fff}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top{margin-bottom:24px}
+.tag{width:148px;margin:20px auto 12px;text-align:center}
+.tag::before{content:"";display:block;width:30px;height:30px;border:5px solid var(--tag);border-radius:50%;margin:0 auto -14px}
+.tag b{position:relative;display:grid;place-items:center;width:148px;height:148px;border-radius:50%;background:var(--tag);color:var(--deep);font-size:60px;line-height:1}
+.tag.low b{background:#C3D3E6}
+.verdict{text-align:center;margin-bottom:20px}.verdict strong{display:block;font-size:28px;line-height:1.3}
+.step{justify-content:center;gap:16px}.step b{font-size:20px;min-width:9em;text-align:center}
+.step button{width:44px;padding:0;font-size:24px;line-height:1}
+.hours{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}
+.hours button{flex:0 0 46px;height:132px;padding:0;background:none;border-radius:10px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:14px;color:var(--soft)}
+.hours i{display:block;width:100%;background:#ffffff59;border-radius:6px;margin:3px 0}
+.hours .now{color:#fff;font-weight:700}.hours .now i{background:var(--tag)}
+ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--line)}
+.week{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:14px;color:var(--soft)}
+.week svg{display:block;margin:0 auto 4px;width:28px;fill:#ffffff40}.week .on svg{fill:var(--tag)}.week .now{color:#fff;font-weight:700}
+.note{margin-top:14px;padding:12px 16px;background:var(--line);border-radius:14px}
+form label,fieldset{display:block;margin:0 0 20px;border:0;padding:0}
+form label>span,legend{display:block;font-weight:600;margin-bottom:8px;padding:0}
+input[type=text],select{width:100%;height:50px;padding:0 14px;border-radius:12px;border:1px solid #ffffff66;background:#ffffff1a}
+::placeholder{color:#ffffffa6;opacity:1}button{touch-action:manipulation}
+option{color:#10243F;background:#fff}
+.pick{display:flex;gap:8px}.pick label{flex:1;margin:0}.pick input{position:absolute;opacity:0}
+.pick span{display:grid;place-items:center;min-height:48px;margin:0;border-radius:12px;border:1px solid #ffffff66;text-align:center;font-weight:400;font-size:15px}
+.pick input:checked+span{background:var(--tag);border-color:var(--tag);color:var(--deep);font-weight:700}
+.pick input:focus-visible+span{outline:3px solid #fff;outline-offset:2px}
+.check{display:flex!important;align-items:center;gap:10px;min-height:44px}.check input{width:22px;height:22px;accent-color:var(--tag)}.check span{margin:0!important;font-weight:400!important}
+footer{margin-top:36px}a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+<form id="form" hidden>
+  <h1>산책예보</h1>
+  <p class="soft" style="margin:4px 0 28px">강아지에 맞춰 산책 점수와 준비물을 알려드려요.</p>
+  <label><span>이름</span><input type="text" id="name" maxlength="12" required autocomplete="off" placeholder="예: 두부"></label>
+  <fieldset><legend>크기</legend><div class="pick">
+    <label><input type="radio" name="size" value="s" checked><span>소형견</span></label><label><input type="radio" name="size" value="m"><span>중형견</span></label><label><input type="radio" name="size" value="l"><span>대형견</span></label></div></fieldset>
+  <fieldset><legend>털</legend><div class="pick">
+    <label><input type="radio" name="coat" value="short"><span>짧은 털</span></label><label><input type="radio" name="coat" value="long" checked><span>긴 털</span></label><label><input type="radio" name="coat" value="double"><span>이중모</span></label></div></fieldset>
+  <fieldset><legend>나이</legend><div class="pick">
+    <label><input type="radio" name="age" value="puppy"><span>1살 미만</span></label><label><input type="radio" name="age" value="adult" checked><span>성견</span></label><label><input type="radio" name="age" value="senior"><span>노견</span></label></div></fieldset>
+  <label class="check"><input type="checkbox" id="flat"><span>코가 짧은 견종이에요 (퍼그, 시츄 등)</span></label>
+  <label><span>지역</span><select id="city"></select></label>
+  <p id="geo" class="small soft" role="status" style="margin:-8px 0 20px"></p>
+  <button class="main">저장하고 예보 보기</button>
+</form>
+
+<div id="app" hidden>
+  <div class="row top"><h1 id="title"></h1><button id="edit">정보 수정</button></div>
+  <div class="row step"><button id="less" aria-label="한 시간 일찍">−</button><b id="when" aria-live="polite"></b><button id="more" aria-label="한 시간 늦게">+</button></div>
+  <div class="tag" id="tag"><b id="score">–</b></div>
+  <div class="verdict" aria-live="polite"><strong id="verdict">날씨를 불러오는 중</strong><p class="soft" id="facts"></p></div>
+  <button class="main" id="done"></button>
+  <p class="note small" id="note" role="status" hidden></p>
+  <div id="more-info" hidden>
+    <h2>시간별 점수</h2><div class="hours" id="hours"></div>
+    <h2 id="packhead"></h2><ul id="pack"></ul>
+  </div>
+  <h2 id="weekhead"></h2><div class="week" id="week"></div>
+  <footer class="small soft">점수는 참고용이에요. 강아지 컨디션을 먼저 봐주세요.<br>날씨: <a href="https://open-meteo.com/">Open-Meteo</a> · 강아지 정보는 이 기기에만 저장돼요.</footer>
+</div>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id), H = 3600, D = 86400;
+const CITIES = {"서울":[37.57,126.98],"고양":[37.66,126.77],"파주":[37.76,126.78],"김포":[37.62,126.72],"인천":[37.46,126.71],"부천":[37.5,126.77],"광명":[37.48,126.86],"안양":[37.39,126.95],"안산":[37.32,126.83],"수원":[37.26,127.03],"화성":[37.2,126.83],"평택":[36.99,127.11],"용인":[37.24,127.18],"성남":[37.42,127.13],"하남":[37.54,127.21],"남양주":[37.64,127.22],"구리":[37.59,127.13],"의정부":[37.74,127.03],"양주":[37.79,127.05],"춘천":[37.88,127.73],"원주":[37.34,127.92],"강릉":[37.75,128.88],"청주":[36.64,127.49],"천안":[36.81,127.11],"세종":[36.48,127.29],"대전":[36.35,127.38],"전주":[35.82,127.15],"광주광역시":[35.16,126.85],"목포":[34.81,126.39],"여수":[34.76,127.66],"대구":[35.87,128.6],"구미":[36.12,128.34],"포항":[36.02,129.34],"울산":[35.54,129.31],"부산":[35.18,129.08],"창원":[35.23,128.68],"제주":[33.5,126.53],"서귀포":[33.25,126.56]};
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem("walk." + k)) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem("walk." + k, JSON.stringify(v)); } catch {} };
+let dog = load("dog", null), hour = load("hour", 19), log = load("log", {}), w = load("weather", null), failed = false;
+
+// 날짜와 시간: 선택한 지역의 시계로 계산
+const nowS = () => Math.floor(Date.now() / 1000), off = () => w?.off ?? 32400;
+const today = () => Math.floor((nowS() + off()) / D);
+const target = () => { const at = today() * D + hour * H - off(); return nowS() >= at + H ? at + D : at; };
+const hourOf = at => Math.floor((((at + off()) % D) + D) % D / H);
+const say = h => (h < 12 ? "오전 " : "오후 ") + (h % 12 || 12) + "시";
+
+const at = time => { const i = w ? Math.round((time - w.time[0]) / H) : -1; if (!w || i < 0 || i >= w.time.length || w.feel[i] == null) return null;
+  return { temp: w.temp[i], feel: w.feel[i], prob: w.prob[i] ?? 0, rain: w.rain[i] ?? 0, code: w.code[i], wind: w.wind[i] ?? 0, dark: w.light[i] === 0, pm10: w.pm10?.[i], pm25: w.pm25?.[i], wet: w.rain.slice(Math.max(0, i - 6), i + 1).some(v => v > 0) }; };
+const snowy = c => (c >= 71 && c <= 77) || c === 85 || c === 86;
+const dust = h => h.pm10 == null && h.pm25 == null ? null : h.pm10 > 150 || h.pm25 > 75 ? "매우 나쁨" : h.pm10 > 80 || h.pm25 > 35 ? "나쁨" : h.pm10 > 30 || h.pm25 > 15 ? "보통" : "좋음";
+// 강아지별 기준: cold 이하면 옷, hot 이상이면 더위 주의
+const limits = () => ({ cold: { s: 5, m: 0, l: -5 }[dog.size] + { short: 5, long: 0, double: -5 }[dog.coat] + (dog.age === "adult" ? 0 : 3), hot: 28 - (dog.age === "adult" ? 0 : 2) - (dog.flat ? 3 : 0) });
+const scoreOf = h => { const { cold, hot } = limits(), d = dust(h); let s = 100;
+  s -= h.feel >= hot + 5 ? 55 : h.feel >= hot ? 35 : h.feel >= hot - 3 ? 10 : h.feel <= cold - 10 ? 55 : h.feel <= cold - 5 ? 30 : h.feel <= cold ? 10 : 0;
+  s -= h.rain >= 2 ? 45 : h.rain > 0 ? 30 : h.prob >= 60 ? 20 : h.prob >= 30 ? 10 : 0;
+  s -= h.wind >= 14 ? 40 : h.wind >= 9 ? 15 : 0;
+  if (d === "나쁨") s -= 30; if (d === "매우 나쁨") s = Math.min(s, 40);
+  return Math.max(0, s); };
+const packOf = h => { const { cold, hot } = limits(), p = [], d = dust(h), wet = h.rain > 0 || h.prob >= 30;
+  if (wet) p.push(["비옷", snowy(h.code) ? "눈 예보" : `비 올 확률 ${Math.round(h.prob)}%`], ["수건", "발 닦기"]);
+  if (snowy(h.code) || (h.temp <= 0 && h.wet)) p.push(["강아지 신발", "언 길, 염화칼슘"]);
+  if (h.feel <= cold) p.push(["강아지 옷", `체감 ${Math.round(h.feel)}°C`]);
+  if (h.feel >= hot - 3) p.push(["휴대용 물그릇", "더위 대비"]);
+  if (h.feel >= hot && !h.dark) p.push(["강아지 신발", "뜨거운 바닥"]);
+  if (h.dark) p.push(["LED 목걸이", "어두운 시간"]);
+  if (d?.includes("나쁨")) p.push(["물티슈", `미세먼지 ${d}`]);
+  return [...p, ["배변봉투", "기본"], ["물", "기본"]]; };
+
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const PAW = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="4.5" cy="10.5" r="2.4"/><circle cx="9" cy="5.5" r="2.6"/><circle cx="15" cy="5.5" r="2.6"/><circle cx="19.5" cy="10.5" r="2.4"/><path d="M12 10.5c-3 0-6 3.6-6 6.6 0 2 1.500 3.100 3.200 3.100 1.100 0 1.900-.4 2.800-.4s1.700.4 2.800.4c1.700 0 3.200-1.100 3.200-3.100 0-3-3-6.600-6-6.600z"/></svg>';
+
+function draw(center) {
+  const t = target(), h = at(t), s = h && scoreOf(h), day = Math.floor((t + off()) / D) === today() ? "오늘" : "내일";
+  $("title").textContent = dog.name + " 산책예보";
+  $("when").textContent = `${day} ${say(hour)}`;
+  $("less").disabled = hour <= 5; $("more").disabled = hour >= 23;
+  $("score").textContent = h ? s : "–"; $("tag").classList.toggle("low", !!h && s < 50);
+  $("verdict").textContent = h ? (s >= 80 ? "산책하기 좋아요" : s >= 50 ? "짧게만 다녀와요" : "오늘은 집에서 놀아요").replace("오늘은", day + "은") : failed ? "날씨를 못 불러왔어요" : "날씨를 불러오는 중";
+  $("facts").textContent = h ? [`체감 ${Math.round(h.feel) || 0}°C`, `${snowy(h.code) ? "눈" : "비"} ${Math.round(h.prob)}%`, dust(h) && `미세먼지 ${dust(h)}`].filter(Boolean).join(" · ") : "";
+  const on = !!log[today()]; $("done").textContent = on ? "✓ 오늘 다녀왔어요" : "산책 완료"; $("done").classList.toggle("on", on); $("done").setAttribute("aria-pressed", on);
+  $("note").hidden = !failed;
+  $("note").textContent = h ? "새 날씨를 못 받아서 마지막으로 받은 예보를 보여드려요." : "인터넷 연결을 확인하고 새로고침해 주세요.";
+  $("more-info").hidden = !h;
+  if (h) {
+    const keep = $("hours").scrollLeft, first = Math.floor(nowS() / H) * H, list = [];
+    for (let i = 0; i < 24; i++) { const time = first + i * H, x = at(time), n = hourOf(time); if (!x || n < 5) continue;
+      const v = scoreOf(x), b = el("button", null, time === t ? "now" : ""), bar = el("i"); b.type = "button"; bar.style.height = Math.max(4, v * .74) + "px";
+      b.append(el("span", v), bar, el("span", (n % 12 || 12) + "시")); b.setAttribute("aria-label", `${say(n)} ${v}점`); if (time === t) b.setAttribute("aria-current", "true"); b.onclick = () => setHour(n); list.push(b); }
+    $("hours").replaceChildren(...list); $("hours").scrollLeft = keep;
+    if (center) { const c = $("hours").querySelector(".now"); if (c) $("hours").scrollLeft = c.offsetLeft - $("hours").offsetLeft - $("hours").clientWidth / 2 + 23; }
+    const pack = packOf(h); $("packhead").textContent = `챙길 것 ${pack.length}개`;
+    $("pack").replaceChildren(...pack.map(([a, b]) => { const li = el("li"); li.append(el("strong", a), el("span", b, "soft")); return li; }));
+  }
+  const mon = today() - (today() + 3) % 7, days = [...Array(7).keys()].map(i => mon + i); // 1970-01-01은 목요일
+  $("weekhead").textContent = `이번 주 산책 ${days.filter(d => log[d]).length}번`;
+  $("week").replaceChildren(...days.map((d, i) => { const e = el("div", null, (log[d] ? "on " : "") + (d === today() ? "now" : "")); e.innerHTML = PAW; e.append("월화수목금토일"[i]); e.setAttribute("aria-label", "월화수목금토일"[i] + "요일 " + (log[d] ? "산책함" : "기록 없음")); e.setAttribute("role", "img"); return e; }));
+}
+function setHour(n) { hour = Math.min(23, Math.max(5, n)); save("hour", hour); draw(true); }
+
+async function refresh() {
+  const place = dog.lat + "," + dog.lon;
+  if (w && w.place !== place) w = null;
+  if (w && nowS() - w.got < 1800) { failed = false; return draw(true); }
+  draw(true);
+  const q = `?latitude=${dog.lat}&longitude=${dog.lon}&timezone=auto&timeformat=unixtime&forecast_days=3&hourly=`;
+  const get = async url => { const c = new AbortController(), t = setTimeout(() => c.abort(), 12000); try { const r = await fetch(url, { signal: c.signal }); if (!r.ok) throw new Error(r.status); return await r.json(); } finally { clearTimeout(t); } };
+  try {
+    const [f, a] = await Promise.all([get("https://api.open-meteo.com/v1/forecast" + q + "temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day&wind_speed_unit=ms"),
+      get("https://air-quality-api.open-meteo.com/v1/air-quality" + q + "pm10,pm2_5").catch(() => null)]);
+    if (place !== dog.lat + "," + dog.lon) return;
+    const h = f.hourly, same = a?.hourly?.time?.[0] === h.time[0];
+    w = { place, got: nowS(), off: f.utc_offset_seconds, time: h.time, temp: h.temperature_2m, feel: h.apparent_temperature, prob: h.precipitation_probability, rain: h.precipitation, code: h.weather_code, wind: h.wind_speed_10m, light: h.is_day, pm10: same ? a.hourly.pm10 : null, pm25: same ? a.hourly.pm2_5 : null };
+    save("weather", w); failed = false;
+  } catch { failed = true; }
+  draw(true);
+}
+
+function show(form) { $("form").hidden = !form; $("app").hidden = form; scrollTo(0, 0); }
+function openForm() {
+  $("geo").textContent = "";
+  const sel = $("city"); sel.replaceChildren(...Object.keys(CITIES).map(c => new Option(c, c)), new Option("현재 위치 사용", "here"));
+  if (dog) { $("name").value = dog.name; for (const k of ["size", "coat", "age"]) document.querySelector(`[name=${k}][value=${dog[k]}]`).checked = true; $("flat").checked = dog.flat; sel.value = dog.city; }
+  show(true);
+}
+const locate = () => new Promise((ok, no) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => ok([+p.coords.latitude.toFixed(2), +p.coords.longitude.toFixed(2)]), no, { timeout: 10000, maximumAge: 600000 }) : no());
+$("form").onsubmit = async e => {
+  e.preventDefault(); const name = $("name").value.trim(), city = $("city").value, val = k => document.querySelector(`[name=${k}]:checked`).value;
+  if (!name) { $("name").value = ""; return $("name").reportValidity(); }
+  let pos = CITIES[city];
+  if (!pos) { $("geo").textContent = "위치를 확인하는 중이에요."; try { pos = await locate(); } catch { $("geo").textContent = "위치를 못 가져왔어요. 가까운 도시를 골라주세요."; return; } }
+  dog = { name, size: val("size"), coat: val("coat"), age: val("age"), flat: $("flat").checked, city, lat: pos[0], lon: pos[1] }; save("dog", dog); show(false); refresh();
+};
+$("edit").onclick = openForm; $("less").onclick = () => setHour(hour - 1); $("more").onclick = () => setHour(hour + 1);
+$("done").onclick = () => { const d = today(); if (log[d]) delete log[d]; else log[d] = 1; for (const k in log) if (k < d - 60) delete log[k]; save("log", log); draw(); };
+document.addEventListener("visibilitychange", () => { if (!document.hidden && dog && $("form").hidden) refresh(); });
+if (dog) { show(false); refresh(); } else openForm();
+}
+</script>
+</body>
+</html>
